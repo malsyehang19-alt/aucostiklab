@@ -1,0 +1,3379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AcousticLab - Laboratorium Fisika Bunyi Portabel</title>
+  
+  <!-- CDN Wajib -->
+  <!-- 1. Google Fonts Inter -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap">
+  <!-- 2. KaTeX CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <!-- 3. KaTeX JS -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <!-- 4. KaTeX Auto-render Extension -->
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+  <!-- 5. Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    /* ----------------------------------------------------
+       GLOBAL DESIGN SYSTEM & STYLES (Light Mode Minimalist)
+       ---------------------------------------------------- */
+    :root {
+      --bg-main: #ffffff;
+      --bg-card: #f8fafc;
+      --border-color: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --accent-color: #0ea5e9;
+      --accent-hover: #0284c7;
+      
+      /* Konfigurasi Dinamis */
+      --wave-speed-dur: 1s;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Container untuk mensimulasikan Smartphone Layout */
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      padding-bottom: 80px; /* Ruang agar tidak terhalang FAB */
+    }
+
+    @media (max-width: 480px) {
+      .app-container {
+        max-width: 100%;
+        box-shadow: none;
+      }
+    }
+
+    /* ----------------------------------------------------
+       ANIMASI PRELOADER (ATOM BERPUTAR 3D)
+       ---------------------------------------------------- */
+    .preloader-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ffffff;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .preloader-overlay.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .atom-spinner {
+      width: 80px;
+      height: 80px;
+      position: relative;
+    }
+
+    .nucleus {
+      width: 14px;
+      height: 14px;
+      background-color: var(--accent-color);
+      border-radius: 50%;
+      position: absolute;
+      top: 33px;
+      left: 33px;
+      box-shadow: 0 0 10px rgba(14, 165, 233, 0.6);
+    }
+
+    .orbit {
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      border: 2px solid rgba(14, 165, 233, 0.3);
+      border-radius: 50%;
+    }
+
+    .orbit1 {
+      transform: rotateX(70deg) rotateY(20deg);
+      animation: spinOrbit1 1.2s linear infinite;
+    }
+
+    .orbit2 {
+      transform: rotateX(70deg) rotateY(140deg);
+      animation: spinOrbit2 1.2s linear infinite;
+    }
+
+    .orbit3 {
+      transform: rotateX(150deg) rotateY(60deg);
+      animation: spinOrbit3 1.2s linear infinite;
+    }
+
+    @keyframes spinOrbit1 {
+      0% { transform: rotateX(70deg) rotateY(20deg) rotateZ(0deg); }
+      100% { transform: rotateX(70deg) rotateY(20deg) rotateZ(360deg); }
+    }
+
+    @keyframes spinOrbit2 {
+      0% { transform: rotateX(70deg) rotateY(140deg) rotateZ(0deg); }
+      100% { transform: rotateX(70deg) rotateY(140deg) rotateZ(360deg); }
+    }
+
+    @keyframes spinOrbit3 {
+      0% { transform: rotateX(150deg) rotateY(60deg) rotateZ(0deg); }
+      100% { transform: rotateX(150deg) rotateY(60deg) rotateZ(360deg); }
+    }
+
+    .preloader-text {
+      margin-top: 20px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: 0.5px;
+    }
+
+    /* ----------------------------------------------------
+       TRANSISI SPA & STAGGERED ENTRANCE
+       ---------------------------------------------------- */
+    .page {
+      display: none;
+      padding: 24px;
+      width: 100%;
+    }
+
+    .page.active {
+      display: block;
+      animation: pageFadeIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes pageFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Efek Staggered Entrance */
+    .staggered {
+      opacity: 0;
+      animation: staggerFadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    .staggered:nth-child(1) { animation-delay: 0.05s; }
+    .staggered:nth-child(2) { animation-delay: 0.1s; }
+    .staggered:nth-child(3) { animation-delay: 0.15s; }
+    .staggered:nth-child(4) { animation-delay: 0.2s; }
+    .staggered:nth-child(5) { animation-delay: 0.25s; }
+    .staggered:nth-child(6) { animation-delay: 0.3s; }
+    .staggered:nth-child(7) { animation-delay: 0.35s; }
+
+    @keyframes staggerFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Mikro-Interaksi Tombol Universal (Press Effect) */
+    button, .menu-item, .calc-btn, .shortcut-btn, .quiz-opt-btn, .btn-action-primary, .btn-action-sec, .btn-audio, .settings-btn, .mute-btn {
+      transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+    }
+
+    button:active, .menu-item:active, .calc-btn:active, .shortcut-btn:active, .quiz-opt-btn:active, .btn-action-primary:active, .btn-action-sec:active, .btn-audio:active, .settings-btn:active, .mute-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* ----------------------------------------------------
+       DEKORASI GELOMBANG SUARA HIDUP (HOME)
+       ---------------------------------------------------- */
+    .wave-decoration {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      position: absolute;
+      z-index: 1;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+
+    .wave-decoration.top-right {
+      top: 24px;
+      right: 24px;
+    }
+
+    .wave-decoration.bottom-left {
+      bottom: 24px;
+      left: 24px;
+    }
+
+    .wave-decoration .bar {
+      width: 6px;
+      height: 40px;
+      background-color: var(--accent-color);
+      border-radius: 3px;
+      animation: waveMovement var(--wave-speed-dur) ease-in-out infinite alternate;
+    }
+
+    .wave-decoration .bar:nth-child(1) { height: 20px; animation-delay: 0.1s; }
+    .wave-decoration .bar:nth-child(2) { height: 38px; animation-delay: 0.35s; }
+    .wave-decoration .bar:nth-child(3) { height: 15px; animation-delay: 0.5s; }
+    .wave-decoration .bar:nth-child(4) { height: 45px; animation-delay: 0.2s; }
+    .wave-decoration .bar:nth-child(5) { height: 30px; animation-delay: 0.4s; }
+    .wave-decoration .bar:nth-child(6) { height: 25px; animation-delay: 0.15s; }
+
+    @keyframes waveMovement {
+      0% {
+        transform: scaleY(0.25);
+      }
+      100% {
+        transform: scaleY(1);
+      }
+    }
+
+    /* ----------------------------------------------------
+       GAYA HEADER & NAVIGASI (Top Bar & Home Header)
+       ---------------------------------------------------- */
+    .app-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-main);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .app-brand {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .app-brand span {
+      color: var(--accent-color);
+    }
+
+    .app-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-bar-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      transition: background-color 0.2s, color 0.2s, transform 0.1s;
+    }
+
+    .top-bar-btn:hover {
+      background-color: var(--bg-card);
+      color: var(--accent-color);
+    }
+
+    .top-bar-btn:active {
+      transform: scale(0.92);
+    }
+
+    .home-header {
+      padding: 24px 24px 20px 24px;
+      position: relative;
+      text-align: center;
+    }
+
+    .logo-container {
+      margin-top: 10px;
+    }
+
+    .logo-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.5px;
+    }
+
+    .logo-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Stack Menu Vertikal & Hover Glow/Lift Up */
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 0 24px;
+      z-index: 5;
+      position: relative;
+    }
+
+    .menu-item {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    /* Hover Glow & Lift Up */
+    .menu-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(14, 165, 233, 0.08), 0 0 12px rgba(14, 165, 233, 0.15);
+      border-color: var(--accent-color);
+      background-color: #ffffff;
+    }
+
+    .menu-item:active {
+      transform: translateY(0) scale(0.96);
+    }
+
+    .menu-icon {
+      font-size: 24px;
+      background-color: #ffffff;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 46px;
+      height: 46px;
+    }
+
+    .menu-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .menu-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .menu-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ----------------------------------------------------
+       TOMBOL KEMBALI JEMPOL KANAN (FAB)
+       ---------------------------------------------------- */
+    .fab-back {
+      position: fixed;
+      bottom: 24px;
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      z-index: 1000;
+      transition: transform 0.2s, background-color 0.15s, box-shadow 0.2s;
+    }
+
+    .fab-back:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.45);
+    }
+
+    /* Penyesuaian FAB Desktop/Mobile Centered */
+    @media (min-width: 481px) {
+      .fab-back {
+        left: 50%;
+        transform: translateX(110px); /* Geser ke kanan luar sumbu tengah */
+      }
+      .fab-back:hover {
+        transform: translateX(110px) translateY(-2px);
+      }
+      .fab-back:active {
+        transform: translateX(110px) translateY(0) scale(0.96);
+      }
+    }
+
+    @media (max-width: 480px) {
+      .fab-back {
+        right: 24px;
+      }
+      .fab-back:active {
+        transform: scale(0.96);
+      }
+    }
+
+    /* ----------------------------------------------------
+       GAYA UMUM HALAMAN KONTEN
+       ---------------------------------------------------- */
+    .page-header {
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .divider {
+      height: 1.5px;
+      background-color: var(--border-color);
+      margin: 12px 0 20px 0;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ----------------------------------------------------
+       MENU PENGATURAN
+       ---------------------------------------------------- */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background-color: #ffffff;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent-color);
+    }
+
+    input[type="range"].form-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border-color);
+      outline: none;
+      margin: 10px 0;
+    }
+
+    input[type="range"].form-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      cursor: pointer;
+      transition: transform 0.15s;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    input[type="range"].form-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    .slider-val {
+      font-weight: 700;
+      color: var(--accent-color);
+      float: right;
+    }
+
+    .app-info {
+      text-align: center;
+      margin-top: 40px;
+      padding: 16px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .app-info p:first-child {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-main);
+    }
+
+    .app-info p:last-child {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* ----------------------------------------------------
+       MENU 1: IDENTITAS PEMBUAT & KATA PENGANTAR
+       ---------------------------------------------------- */
+    .profiles-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .profile-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .profile-avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .avatar-ag { background-color: #e0f2fe; color: #0ea5e9; }
+    .avatar-ap { background-color: #fce7f3; color: #db2777; }
+    .avatar-ls { background-color: #d1fae5; color: #059669; }
+
+    .profile-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .profile-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .profile-nim {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .profile-role {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-color);
+      margin-top: 4px;
+    }
+
+    /* ----------------------------------------------------
+       MENU 2: PANDUAN PENGGUNAAN
+       ---------------------------------------------------- */
+    .accordion {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .accordion-item {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      background-color: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .accordion-header {
+      width: 100%;
+      padding: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: none;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .accordion-header:hover {
+      background-color: #f1f5f9;
+    }
+
+    .accordion-arrow {
+      font-size: 10px;
+      color: var(--text-muted);
+      transition: transform 0.25s;
+    }
+
+    .accordion-item.active .accordion-arrow {
+      transform: rotate(180deg);
+    }
+
+    .accordion-content {
+      max-height: 0;
+      overflow: hidden;
+      padding: 0 16px;
+      transition: max-height 0.25s ease-out, padding 0.25s ease-out;
+      background-color: #ffffff;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #475569;
+    }
+
+    .accordion-item.active .accordion-content {
+      max-height: 400px;
+      padding: 16px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .accordion-content ol, .accordion-content ul {
+      margin-left: 20px;
+      margin-top: 6px;
+    }
+
+    .accordion-content li {
+      margin-bottom: 6px;
+    }
+
+    /* ----------------------------------------------------
+       MENU 3: KALKULATOR SAINTIFIK
+       ---------------------------------------------------- */
+    .calc-container {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .calc-display {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: right;
+      margin-bottom: 14px;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .calc-expr-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      min-height: 16px;
+      word-break: break-all;
+    }
+
+    .calc-result-line {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .calc-btn {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .calc-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .calc-btn.op {
+      background-color: #f0f9ff;
+      color: var(--accent-color);
+      border-color: #bae6fd;
+    }
+
+    .calc-btn.op:hover {
+      background-color: #e0f2fe;
+    }
+
+    .calc-btn.clear {
+      background-color: #fef2f2;
+      color: #ef4444;
+      border-color: #fee2e2;
+    }
+
+    .calc-btn.clear:hover {
+      background-color: #fee2e2;
+    }
+
+    .calc-btn.equal {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border-color: var(--accent-color);
+      grid-column: span 2;
+    }
+
+    .calc-btn.equal:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .calc-shortcut-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .shortcut-btn {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .shortcut-btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* Modal untuk input rumus kalkulator */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(4px);
+      z-index: 2000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background-color: #ffffff;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 360px;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      transform: scale(0.95);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: scale(1);
+    }
+
+    .modal-header {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .modal-body {
+      margin-bottom: 20px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+
+    .modal-btn.secondary {
+      background-color: #f1f5f9;
+      color: #475569;
+    }
+
+    .modal-btn.secondary:hover {
+      background-color: #e2e8f0;
+    }
+
+    .modal-btn.primary {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    .modal-btn.primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* ----------------------------------------------------
+       MENU 4: KELAS TEORI BUNYI (KaTeX & Academic Text)
+       ---------------------------------------------------- */
+    .theory-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .theory-card p {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #334155;
+      margin-bottom: 12px;
+      text-align: justify;
+    }
+
+    .theory-card ul {
+      margin-left: 20px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .theory-card li {
+      margin-bottom: 4px;
+    }
+
+    .latex-container {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      margin: 14px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+
+    .quote-card {
+      background-color: #f0f9ff;
+      border-left: 4px solid var(--accent-color);
+      border-radius: 0 12px 12px 0;
+      padding: 16px;
+      margin-top: 24px;
+    }
+
+    .quote-card blockquote {
+      font-style: italic;
+      font-size: 13.5px;
+      color: #0369a1;
+      line-height: 1.5;
+    }
+
+    .quote-card cite {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0284c7;
+      margin-top: 8px;
+      font-style: normal;
+    }
+
+    /* ----------------------------------------------------
+       MENU 5: LAB VIRTUAL
+       ---------------------------------------------------- */
+    .lab-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .btn-audio {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background-color: #f1f5f9;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-audio.active {
+      background-color: #e0f2fe;
+      color: var(--accent-color);
+      border: 1px solid #bae6fd;
+    }
+
+    .live-metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .metric-box {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .metric-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent-color);
+      margin-top: 4px;
+    }
+
+    .btn-action-primary {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-action-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    /* Tabel Responsif */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      margin-top: 14px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .data-table th {
+      background-color: #f1f5f9;
+      color: var(--text-muted);
+      padding: 10px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .data-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .btn-clear-table {
+      margin-top: 8px;
+      font-size: 12px;
+      background: none;
+      border: none;
+      color: #ef4444;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* ----------------------------------------------------
+       MENU 6: LAB NYATA
+       ---------------------------------------------------- */
+    .real-db-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 16px 0;
+    }
+
+    .db-circle {
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      border: 4px solid var(--accent-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+      transition: border-color 0.25s;
+    }
+
+    .db-number {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .db-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: -2px;
+    }
+
+    /* Status Keselamatan Badge */
+    .safety-badge {
+      display: inline-block;
+      border-radius: 50px;
+      padding: 4px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-top: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .safety-badge.safe {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+
+    .safety-badge.warning {
+      background-color: #ffedd5;
+      color: #9a3412;
+    }
+
+    .safety-badge.danger {
+      background-color: #fee2e2;
+      color: #991b1b;
+      animation: flashWarning 1s ease infinite alternate;
+    }
+
+    @keyframes flashWarning {
+      from { box-shadow: 0 0 0px rgba(239, 68, 68, 0); }
+      to { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+    }
+
+    .fft-canvas-container {
+      width: 100%;
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 14px 0;
+      height: 110px;
+    }
+
+    #fft-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Card khusus statistika */
+    .stats-card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-mini-box {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-mini-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-mini-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .real-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-action-sec {
+      background-color: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-action-sec:hover {
+      background-color: #e2e8f0;
+    }
+
+    /* ----------------------------------------------------
+       GAYA MENU KUIS & FEEDBACK ANIMASI
+       ---------------------------------------------------- */
+    .quiz-opt-btn {
+      background-color: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .quiz-opt-btn:hover {
+      background-color: #f8fafc;
+      border-color: var(--accent-color);
+    }
+
+    .quiz-opt-btn.selected {
+      background-color: #f0f9ff;
+      border-color: var(--accent-color);
+      font-weight: 600;
+      color: var(--accent-color);
+    }
+
+    .quiz-opt-letter {
+      background-color: #f1f5f9;
+      color: var(--text-muted);
+      width: 22px;
+      height: 22px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .quiz-opt-btn.selected .quiz-opt-letter {
+      background-color: var(--accent-color);
+      color: #ffffff;
+    }
+
+    .quiz-opt-text {
+      line-height: 1.6;
+    }
+
+    /* Efek Shake Getar Jawaban Salah */
+    .shake-anim {
+      animation: shakeEffect 0.4s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes shakeEffect {
+      10%, 90% { transform: translate3d(-2px, 0, 0); }
+      20%, 80% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+      40%, 60% { transform: translate3d(6px, 0, 0); }
+    }
+
+    /* Pop-up Centang Feedback */
+    .feedback-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(15, 23, 42, 0.15);
+      backdrop-filter: blur(2px);
+      z-index: 3000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .feedback-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .feedback-card {
+      background-color: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      transform: scale(0.8);
+      transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      min-width: 160px;
+    }
+
+    .feedback-overlay.active .feedback-card {
+      transform: scale(1);
+    }
+
+    .feedback-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+
+    .feedback-icon.correct {
+      background-color: #10b981;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .feedback-icon.incorrect {
+      background-color: #ef4444;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    .feedback-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animasi Preloader (Atom Berputar 3D) -->
+  <div id="app-preloader" class="preloader-overlay">
+    <div class="atom-spinner">
+      <div class="nucleus"></div>
+      <div class="orbit orbit1"></div>
+      <div class="orbit orbit2"></div>
+      <div class="orbit orbit3"></div>
+    </div>
+    <div class="preloader-text">Memuat AcousticLab...</div>
+  </div>
+
+  <div class="app-container">
+    
+    <!-- Top Navigation Bar -->
+    <header class="app-top-bar">
+      <div class="app-brand" onclick="navigateTo('page-home')">Acoustic<span>Lab</span></div>
+      <div class="app-top-actions">
+        <button id="global-mute-btn" class="top-bar-btn" aria-label="Mute Suara Klik" onclick="toggleMuteState(event)">🔊</button>
+        <button class="top-bar-btn" aria-label="Pengaturan" onclick="navigateTo('page-settings')">⚙️</button>
+      </div>
+    </header>
+    
+    <!-- --------------------------------------------------
+         PAGE HOME (Beranda Utama)
+         -------------------------------------------------- -->
+    <div id="page-home" class="page active">
+      <!-- Ornamen Gelombang Suara (Kanan Atas) -->
+      <div class="wave-decoration top-right">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+      </div>
+
+      <div class="home-header">
+        <div class="logo-container">
+          <h1 class="logo-title">AcousticLab</h1>
+          <p class="logo-subtitle">Laboratorium & Media Fisika Akustik Portabel</p>
+        </div>
+      </div>
+
+      <!-- Menu Vertikal (Stack dengan Staggered Entrance) -->
+      <div class="menu-list">
+        <button class="menu-item staggered" onclick="navigateTo('page-identitas')">
+          <span class="menu-icon">📱</span>
+          <div class="menu-text">
+            <span class="menu-title">Identitas Pembuat</span>
+            <span class="menu-desc">Profil tim pengembang AcousticLab</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-panduan')">
+          <span class="menu-icon">📖</span>
+          <div class="menu-text">
+            <span class="menu-title">Panduan Penggunaan</span>
+            <span class="menu-desc">Langkah operasional modul lab</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-kalkulator')">
+          <span class="menu-icon">🧮</span>
+          <div class="menu-text">
+            <span class="menu-title">Kalkulator Saintifik</span>
+            <span class="menu-desc">(Alat Hitung Parameter)</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-teori')">
+          <span class="menu-icon">🎓</span>
+          <div class="menu-text">
+            <span class="menu-title">Kelas Teori Bunyi</span>
+            <span class="menu-desc">Materi fisika gelombang formal & KaTeX</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-virtual')">
+          <span class="menu-icon">🔬</span>
+          <div class="menu-text">
+            <span class="menu-title">Laboratorium Virtual</span>
+            <span class="menu-desc">Simulasi audio & grafik pelemahan jarak</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-nyata')">
+          <span class="menu-icon">🎙️</span>
+          <div class="menu-text">
+            <span class="menu-title">Laboratorium Nyata</span>
+            <span class="menu-desc">Alat ukur desibel mikrofon & live FFT</span>
+          </div>
+        </button>
+
+        <button class="menu-item staggered" onclick="navigateTo('page-kuis')">
+          <span class="menu-icon">📝</span>
+          <div class="menu-text">
+            <span class="menu-title">Menu Kuis</span>
+            <span class="menu-desc">Uji pemahaman Anda dengan 20 soal</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Ornamen Gelombang Suara (Kiri Bawah) -->
+      <div class="wave-decoration bottom-left">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         ⚙️ PAGE PENGATURAN
+         -------------------------------------------------- -->
+    <div id="page-settings" class="page">
+      <div class="page-header">
+        <h2 class="page-title">⚙️ Pengaturan</h2>
+        <p class="page-subtitle">Konfigurasi parameter global aplikasi</p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="card">
+        <div class="form-group">
+          <label for="settings-waveform">Bentuk Gelombang Lab Virtual</label>
+          <select id="settings-waveform" class="form-control">
+            <option value="sine" selected>Sine (Sinusoidal)</option>
+            <option value="square">Square (Kotak)</option>
+            <option value="triangle">Triangle (Segitiga)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="settings-gain-offset">
+            Kalibrasi Mikrofon
+            <span id="gain-offset-val" class="slider-val">0.0 dB</span>
+          </label>
+          <input type="range" id="settings-gain-offset" class="form-slider" min="-5" max="5" step="0.1" value="0">
+        </div>
+
+        <div class="form-group">
+          <label for="settings-wave-speed">
+            Kecepatan Animasi Gelombang Beranda
+            <span id="wave-speed-val" class="slider-val">1.0s</span>
+          </label>
+          <input type="range" id="settings-wave-speed" class="form-slider" min="0.2" max="3" step="0.1" value="1">
+        </div>
+      </div>
+
+      <div class="app-info">
+        <p>AcousticLab v1.0.0</p>
+        <p>© 2026 - Pendidikan Fisika UIN SGD Bandung</p>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         📱 MENU 1: IDENTITAS PEMBUAT & KATA PENGANTAR
+         -------------------------------------------------- -->
+    <div id="page-identitas" class="page">
+      <div class="page-header">
+        <h2 class="page-title">📱 Identitas Pembuat</h2>
+        <p class="page-subtitle">Tim Pengembang Media Pembelajaran</p>
+      </div>
+      <div class="divider"></div>
+
+      <!-- Informasi Institusi & Kata Pengantar -->
+      <div class="card">
+        <div style="text-align: center; margin-bottom: 14px;">
+          <span style="font-weight: 700; color: var(--accent-color); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Institusi Pengembang</span>
+          <h3 style="margin-top: 4px; font-size: 16px; color: var(--text-main);">UIN Sunan Gunung Djati Bandung</h3>
+          <p style="font-size: 13px; color: var(--text-muted); margin-top: 2px;">Program Studi Pendidikan Fisika • Angkatan 2025</p>
+        </div>
+        <div class="divider" style="margin: 12px 0; height: 1px;"></div>
+        
+        <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 8px; color: var(--text-main);">Kata Pengantar</h4>
+        <p style="font-size: 13px; line-height: 1.6; text-align: justify; color: #475569;">
+          Selamat datang di <strong>AcousticLab</strong>! Aplikasi ini dirancang sebagai media pembelajaran dan eksperimen fisika akustik portabel yang interaktif dan ramah pengguna. Kami menyadari bahwa konsep-konsep seperti taraf intensitas bunyi, pelemahan logaritmik, dan analisis spektrogram FFT sering kali terasa abstrak jika hanya dipelajari lewat buku teks. 
+        </p>
+        <p style="font-size: 13px; line-height: 1.6; text-align: justify; color: #475569; margin-top: 8px;">
+          Melalui perpaduan antara <em>Lab Virtual</em> (simulasi audio) dan <em>Lab Nyata</em> (alat pengukur desibel real-time), kami berharap AcousticLab dapat menjembatani teori akademik dan fenomena nyata di sekitar kita. Selamat bereksperimen dan semoga media pembelajaran ini bermanfaat dalam menumbuhkan kecintaan terhadap sains akustika!
+        </p>
+      </div>
+
+      <div class="profiles-grid">
+        <!-- Kartu M. Alsyehan Gunawan -->
+        <div class="profile-card">
+          <div class="profile-avatar avatar-ag">AG</div>
+          <div class="profile-details">
+            <h3 class="profile-name">M. ALSYEHAN GUNAWAN</h3>
+            <p class="profile-nim">NIM: 1252070016</p>
+            <p class="profile-role">Lead Developer</p>
+          </div>
+        </div>
+
+        <!-- Kartu Aalya Putri Pertiwi -->
+        <div class="profile-card">
+          <div class="profile-avatar avatar-ap">AP</div>
+          <div class="profile-details">
+            <h3 class="profile-name">Aalya Putri Pertiwi</h3>
+            <p class="profile-nim">NIM: 1252070032</p>
+            <p class="profile-role">UI/UX Designer</p>
+          </div>
+        </div>
+
+        <!-- Kartu Lubenna Salsabilla -->
+        <div class="profile-card">
+          <div class="profile-avatar avatar-ls">LS</div>
+          <div class="profile-details">
+            <h3 class="profile-name">Lubenna Salsabilla</h3>
+            <p class="profile-nim">NIM: 1252070023</p>
+            <p class="profile-role">Data Analyst</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         📖 MENU 2: PANDUAN PENGGUNAAN
+         -------------------------------------------------- -->
+    <div id="page-panduan" class="page">
+      <div class="page-header">
+        <h2 class="page-title">📖 Panduan Penggunaan</h2>
+        <p class="page-subtitle">Petunjuk pengoperasian media AcousticLab</p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-header" onclick="toggleAccordion(this)">
+            <span>1. Navigasi & Sistem SPA</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-content">
+            <p>Aplikasi ini dirancang sebagai <strong>Single Page Application (SPA)</strong>. Perpindahan menu dilakukan secara dinamis melalui penanganan status JavaScript tanpa memicu pemuatan ulang halaman secara penuh.</p>
+            <p>Setiap halaman dilengkapi dengan tombol <strong>🏠 Beranda</strong> di pojok kanan bawah, yang diposisikan secara optimal agar mudah dijangkau oleh jempol kanan saat memegang perangkat gawai dengan satu tangan.</p>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-header" onclick="toggleAccordion(this)">
+            <span>2. Pengoperasian Lab Virtual</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-content">
+            <p>Laboratorium Virtual mensimulasikan intensitas rambat gelombang bunyi teoritis pada ruang terbuka bebas:</p>
+            <ol>
+              <li>Sesuaikan slider <strong>Daya (P)</strong> untuk menyetel energi sumber bunyi.</li>
+              <li>Sesuaikan slider <strong>Jarak (r)</strong> untuk memantau posisi pendengar.</li>
+              <li>Sesuaikan slider <strong>Jumlah Sumber (n)</strong> untuk menggabungkan daya dari beberapa sumber bunyi identik.</li>
+              <li>Aktifkan tombol <strong>Nyalakan Suara</strong> untuk mendengarkan frekuensi 440 Hz yang amplitudonya berubah logaritmik secara aman mengikuti hasil hitung desibel.</li>
+              <li>Tekan tombol <strong>Simpan Titik Data</strong> untuk membukukan titik koordinat ke tabel.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-header" onclick="toggleAccordion(this)">
+            <span>3. Pengambilan Data Lab Nyata</span>
+            <span class="accordion-arrow">▼</span>
+          </button>
+          <div class="accordion-content">
+            <p>Laboratorium Nyata memanfaatkan input mikrofon fisik sebagai transduser tekanan bunyi:</p>
+            <ol>
+              <li>Isi kolom <strong>Jarak Nyata (r)</strong> dari sumber ke perangkat mikrofon.</li>
+              <li>Ketuk tombol <strong>Gunakan Mikrofon</strong>, lalu setujui izin akses audio peramban Anda.</li>
+              <li>Grafik spektrum FFT real-time akan menampilkan intensitas frekuensi sekitar.</li>
+              <li>Amati parameter Tingkat Kebisingan (dB) beserta indikasi bahaya pendengaran (Aman, Waspada, Bahaya).</li>
+              <li>Ketuk <strong>Catat Sampel Data</strong> untuk merekam data ke dalam tabel yang secara instan menghitung rata-rata serta standar deviasi. Klik <strong>Ekspor ke CSV</strong> untuk mengunduh log.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         🧮 MENU 3: KALKULATOR SAINTIFIK
+         -------------------------------------------------- -->
+    <div id="page-kalkulator" class="page">
+      <div class="page-header">
+        <h2 class="page-title">🧮 Kalkulator Akustik</h2>
+        <p class="page-subtitle">Evaluator numerik dengan pintasan rumus bunyi</p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="calc-container">
+        <div class="calc-display">
+          <div id="calc-expr" class="calc-expr-line"></div>
+          <div id="calc-result" class="calc-result-line">0</div>
+        </div>
+
+        <div class="calc-grid">
+          <!-- Tombol-tombol kalkulator -->
+          <button class="calc-btn clear" onclick="clearCalc()">C</button>
+          <button class="calc-btn op" onclick="appendCalc('(')">(</button>
+          <button class="calc-btn op" onclick="appendCalc(')')">)</button>
+          <button class="calc-btn op" onclick="appendCalc('^')">^</button>
+
+          <button class="calc-btn op" onclick="appendCalc('sin')">sin</button>
+          <button class="calc-btn op" onclick="appendCalc('cos')">cos</button>
+          <button class="calc-btn op" onclick="appendCalc('tan')">tan</button>
+          <button class="calc-btn op" onclick="appendCalc('/')">/</button>
+
+          <button class="calc-btn op" onclick="appendCalc('log')">log</button>
+          <button class="calc-btn op" onclick="appendCalc('ln')">ln</button>
+          <button class="calc-btn op" onclick="appendCalc('sqrt')">√</button>
+          <button class="calc-btn op" onclick="appendCalc('*')">*</button>
+
+          <button class="calc-btn" onclick="appendCalc('7')">7</button>
+          <button class="calc-btn" onclick="appendCalc('8')">8</button>
+          <button class="calc-btn" onclick="appendCalc('9')">9</button>
+          <button class="calc-btn op" onclick="appendCalc('-')">-</button>
+
+          <button class="calc-btn" onclick="appendCalc('4')">4</button>
+          <button class="calc-btn" onclick="appendCalc('5')">5</button>
+          <button class="calc-btn" onclick="appendCalc('6')">6</button>
+          <button class="calc-btn op" onclick="appendCalc('+')">+</button>
+
+          <button class="calc-btn" onclick="appendCalc('1')">1</button>
+          <button class="calc-btn" onclick="appendCalc('2')">2</button>
+          <button class="calc-btn" onclick="appendCalc('3')">3</button>
+          <button class="calc-btn equal" onclick="calculateCalc()">=</button>
+
+          <button class="calc-btn" onclick="appendCalc('0')">0</button>
+          <button class="calc-btn" onclick="appendCalc('.')">.</button>
+          <button class="calc-btn op" onclick="appendCalc('π')">π</button>
+        </div>
+
+        <div class="calc-shortcut-grid">
+          <button class="shortcut-btn" onclick="openCalcModal('intensitas')">📊 Hitung Intensitas (I)</button>
+          <button class="shortcut-btn" onclick="openCalcModal('taraf_intensitas')">🔊 Hitung Taraf (TI)</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         🎓 MENU 4: KELAS TEORI BUNYI (KaTeX)
+         -------------------------------------------------- -->
+    <div id="page-teori" class="page">
+      <div class="page-header">
+        <h2 class="page-title">🎓 Kelas Teori Bunyi</h2>
+        <p class="page-subtitle">Kajian Akademik Fisika Akustika & Medium</p>
+      </div>
+      <div class="divider"></div>
+
+      <div id="theory-content" class="theory-card">
+        <div class="card">
+          <h3>1. Filsafat Akustik Klasik</h3>
+          <p>Kajian ilmiah bunyi bermula sejak zaman Yunani Kuno. **Pythagoras** (abad ke-6 SM) memelopori hubungan antara estetika bunyi & matematika melalui eksperimen senar tunggal (*monokor*). Ia menyimpulkan bahwa interval nada harmonis didasarkan pada rasio bilangan bulat sederhana dari panjang senar.</p>
+          <p>Lebih lanjut, **Aristoteles** mengamati bahwa perambatan suara memerlukan keberadaan medium udara. Ia berargumen bahwa gelombang suara terhantar akibat gesekan partikel udara yang bergerak merambat maju ke telinga pendengar.</p>
+        </div>
+
+        <div class="card">
+          <h3>2. Mekanika Bunyi Newton-Laplace</h3>
+          <p>Sir Isaac Newton mencoba merumuskan laju bunyi dalam medium gas ideal dengan asumsi bahwa perambatan getaran berjalan secara isotermal (temperatur konstan). Newton merumuskan $v = \sqrt{P/\rho}$, namun hasilnya 15% lebih rendah dibandingkan eksperimen.</p>
+          <p>Koreksi dilakukan oleh Pierre-Simon Laplace yang menyatakan perambatan bunyi berlangsung sangat cepat sehingga tidak sempat terjadi pertukaran kalor antara gelombang dan udara (bersifat **adiabatik**). Formula kecepatan bunyi terkoreksi dirumuskan sebagai:</p>
+          <div class="latex-container">
+            $$v = \sqrt{\frac{\gamma R T}{M}}$$
+          </div>
+          <p>Di mana:</p>
+          <ul>
+            <li>$\gamma$ adalah rasio kapasitas kalor adiabatik (konstanta Laplace $\approx 1.4$ untuk gas dwiatomik).</li>
+            <li>$R$ adalah konstanta gas universal ($8.314\text{ J/mol}\cdot\text{K}$).</li>
+            <li>$T$ adalah suhu absolut gas dalam Kelvin ($\text{K}$).</li>
+            <li>$M$ adalah massa molar gas (udara kering $\approx 28.97 \times 10^{-3}\text{ kg/mol}$).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>3. Teori Logaritma Graham Bell</h3>
+          <p>Secara fisiologis, indra auditori manusia merespons amplitudo tekanan bunyi secara logaritmik (Hukum Weber-Fechner). Peningkatan intensitas bunyi secara eksponensial hanya akan direspon sebagai peningkatan kenyaringan linear oleh otak kita.</p>
+          <p>Oleh karena itu, skala perbandingan dinamis yang dikenal sebagai **Taraf Intensitas Bunyi ($TI$)** didefinisikan dalam satuan desibel ($\text{dB}$) melalui rumus:</p>
+          <div class="latex-container">
+            $$TI = 10 \log_{10} \frac{I}{I_0}$$
+          </div>
+          <p>Di mana:</p>
+          <ul>
+            <li>$I$ melambangkan intensitas bunyi terukur ($\text{W/m}^2$).</li>
+            <li>$I_0$ merepresentasikan intensitas ambang pendengaran manusia terkecil ($10^{-12}\text{ W/m}^2$ pada frekuensi $1000\text{ Hz}$).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>4. Efek Doppler & Resonansi Lord Rayleigh</h3>
+          <p>Pergeseran frekuensi akibat gerak relatif sumber suara terhadap pendengar didefinisikan sebagai **Efek Doppler**. Apabila sumber bergerak mendekati pendengar, frekuensi terdengar meningkat akibat pemendekan panjang gelombang semu.</p>
+          <p>Landasan analisis matematis gelombang stasioner & getaran elastis medium secara formal dirumuskan secara tuntas oleh **Lord Rayleigh** (John William Strutt) dalam mahakaryanya yang fundamental.</p>
+        </div>
+
+        <div class="quote-card">
+          <blockquote>
+            "The sound of any voice, or instrument, which we hear, is a consequence of a vibration produced in some body, and thence communicated to our ears by means of the air."
+            <cite>— Lord Rayleigh, The Theory of Sound (1877)</cite>
+          </blockquote>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         🔬 MENU 5: LAB VIRTUAL
+         -------------------------------------------------- -->
+    <div id="page-virtual" class="page">
+      <div class="page-header">
+        <h2 class="page-title">🔬 Laboratorium Virtual</h2>
+        <p class="page-subtitle">Simulasi pelepasan daya akustik & pelemahan jarak</p>
+      </div>
+      <div class="divider"></div>
+
+      <div class="card">
+        <div class="lab-controls">
+          <div class="form-group">
+            <label for="slider-p">
+              Daya Sumber (P)
+              <span id="slider-p-val" class="slider-val">10 W</span>
+            </label>
+            <input type="range" id="slider-p" class="form-slider" min="1" max="100" step="1" value="10" oninput="updateVirtualLab()">
+          </div>
+
+          <div class="form-group">
+            <label for="slider-r">
+              Jarak Detektor (r)
+              <span id="slider-r-val" class="slider-val">5.0 m</span>
+            </label>
+            <input type="range" id="slider-r" class="form-slider" min="1" max="20" step="0.5" value="5" oninput="updateVirtualLab()">
+          </div>
+
+          <div class="form-group">
+            <label for="slider-n">
+              Jumlah Sumber Bunyi (n)
+              <span id="slider-n-val" class="slider-val">1</span>
+            </label>
+            <input type="range" id="slider-n" class="form-slider" min="1" max="5" step="1" value="1" oninput="updateVirtualLab()">
+          </div>
+
+          <button id="virtual-audio-btn" class="btn-audio" onclick="toggleVirtualAudio()">
+            🔇 Nyalakan Suara Audio Lab
+          </button>
+        </div>
+      </div>
+
+      <!-- Live metrics -->
+      <div class="live-metrics-grid">
+        <div class="metric-box">
+          <div class="metric-lbl">Intensitas Total (I)</div>
+          <div id="calc-i-tot" class="metric-val">0.0 W/m²</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-lbl">Taraf Intensitas (TI)</div>
+          <div id="calc-ti-tot" class="metric-val">0.0 dB</div>
+        </div>
+      </div>
+
+      <!-- Canvas Chart.js -->
+      <div class="card">
+        <h3 class="card-title">📉 Kurva Hubungan Jarak vs Taraf Intensitas</h3>
+        <canvas id="virtual-chart" height="180"></canvas>
+      </div>
+
+      <!-- Penyimpanan Data Log Virtual -->
+      <button class="btn-action-primary" onclick="saveVirtualPoint()">Simpan Titik Data</button>
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Daya (P)</th>
+              <th>Jarak (r)</th>
+              <th>Jumlah (n)</th>
+              <th>Taraf (TI)</th>
+            </tr>
+          </thead>
+          <tbody id="virtual-table-body">
+            <!-- Isi tabel diatur JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <button class="btn-clear-table" onclick="clearVirtualPoints()">Hapus Semua Log Simulasi</button>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         🎙️ MENU 6: LAB NYATA
+         -------------------------------------------------- -->
+    <div id="page-nyata" class="page">
+      <div class="page-header">
+        <h2 class="page-title">🎙️ Laboratorium Nyata</h2>
+        <p class="page-subtitle">Alat logger kebisingan & spektrograf mikrofon</p>
+      </div>
+      <div class="divider"></div>
+
+      <!-- Input Jarak Fisik -->
+      <div class="card">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="real-distance">Jarak Pengukuran Nyata (r) [meter]</label>
+          <input type="number" id="real-distance" class="form-control" value="1.0" min="0.1" step="0.1">
+        </div>
+      </div>
+
+      <!-- Decibel Meter Screen -->
+      <div class="card" style="text-align: center;">
+        <button id="real-mic-btn" class="btn-audio" onclick="toggleRealMic()" style="margin-bottom: 12px;">
+          🎙️ Gunakan Mikrofon
+        </button>
+
+        <div class="real-db-display">
+          <div class="db-circle">
+            <span id="real-db-val" class="db-number">30.0</span>
+            <span class="db-unit">dB</span>
+          </div>
+          <div id="hearing-safety-badge" class="safety-badge safe">
+            Status: <span id="hearing-safety">Aman</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visualisasi Canvas Spektrogram FFT -->
+      <div class="card">
+        <h3 class="card-title">📊 Spektrogram Frekuensi Live (FFT)</h3>
+        <div class="fft-canvas-container">
+          <canvas id="fft-canvas" width="400" height="110"></canvas>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <button class="btn-action-primary" onclick="saveRealPoint()">Catat Sampel Data</button>
+
+      <!-- Ringkasan Statistika Pengukuran -->
+      <div class="card" style="margin-top: 14px;">
+        <h3 class="card-title">📉 Ringkasan Statistika Kebisingan</h3>
+        <div class="stats-card-grid">
+          <div class="stat-mini-box">
+            <span class="stat-mini-lbl">Rata-rata</span>
+            <span id="stat-mean" class="stat-mini-val">-</span>
+          </div>
+          <div class="stat-mini-box">
+            <span class="stat-mini-lbl">Std. Deviasi</span>
+            <span id="stat-std" class="stat-mini-val">-</span>
+          </div>
+          <div class="stat-mini-box">
+            <span class="stat-mini-lbl">Maksimum</span>
+            <span id="stat-max" class="stat-mini-val">-</span>
+          </div>
+          <div class="stat-mini-box">
+            <span class="stat-mini-lbl">Minimum</span>
+            <span id="stat-min" class="stat-mini-val">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table logger -->
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Jarak (r)</th>
+              <th>Kebisingan</th>
+              <th>Intensitas (I)</th>
+              <th>Daya Est (P)</th>
+            </tr>
+          </thead>
+          <tbody id="real-table-body">
+            <!-- Diatur JavaScript -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="real-actions-row">
+        <button class="btn-clear-table" onclick="clearRealPoints()" style="margin-top: 0; text-align: left;">Hapus Data</button>
+        <button class="btn-action-sec" onclick="exportRealToCSV()">📥 Ekspor ke CSV</button>
+      </div>
+    </div>
+
+
+    <!-- --------------------------------------------------
+         📝 MENU 7: MENU KUIS (20 Soal Pilihan Ganda & Penilaian Skor Otomatis)
+         -------------------------------------------------- -->
+    <div id="page-kuis" class="page">
+      <div class="page-header">
+        <h2 class="page-title">📝 Kuis Akustika</h2>
+        <p class="page-subtitle">Uji Pemahaman Materi Fisika Bunyi Anda</p>
+      </div>
+      <div class="divider"></div>
+
+      <!-- Kuis Start Screen -->
+      <div id="quiz-start-screen" class="card" style="text-align: center; padding: 24px;">
+        <span style="font-size: 48px;">📝</span>
+        <h3 style="margin-top: 12px; font-size: 18px;">Uji Pemahaman Anda</h3>
+        <p style="font-size: 13.5px; color: var(--text-muted); margin-top: 8px; line-height: 1.6;">
+          Kuis ini berisi <strong>20 butir soal pilihan ganda</strong> mengenai konsep gelombang bunyi, taraf intensitas logaritmik, perambatan adiabatik Laplace, efek Doppler, serta implementasi sensor instrumentasi.
+        </p>
+        <button class="btn-action-primary" style="margin-top: 20px;" onclick="startQuiz()">Mulai Kuis Sekarang</button>
+      </div>
+
+      <!-- Kuis Active Question Screen -->
+      <div id="quiz-active-screen" style="display: none;">
+        <!-- Progress Bar -->
+        <div style="background-color: var(--border-color); height: 6px; border-radius: 3px; width: 100%; margin-bottom: 16px; position: relative; overflow: hidden;">
+          <div id="quiz-progress-bar" style="background-color: var(--accent-color); height: 100%; width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span id="quiz-question-number" style="font-size: 12px; font-weight: 700; color: var(--text-muted);">Soal 1 dari 20</span>
+          <span id="quiz-current-score" style="font-size: 12px; font-weight: 600; color: var(--accent-color);">Skor: 0</span>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px;">
+          <div id="quiz-question-text" style="font-size: 14px; line-height: 1.6; font-weight: 600; color: var(--text-main); text-align: justify;">
+            Memuat pertanyaan...
+          </div>
+        </div>
+
+        <div id="quiz-options-container" style="display: flex; flex-direction: column; gap: 10px;">
+          <!-- Pilihan Ganda -->
+        </div>
+
+        <button id="quiz-next-btn" class="btn-action-primary" style="margin-top: 20px; display: none;" onclick="nextQuestion()">Selanjutnya</button>
+      </div>
+
+      <!-- Kuis End Screen -->
+      <div id="quiz-end-screen" class="card" style="display: none; text-align: center; padding: 24px;">
+        <span id="quiz-result-emoji" style="font-size: 56px;">🎉</span>
+        <h3 id="quiz-result-title" style="margin-top: 12px; font-size: 18px;">Luar Biasa!</h3>
+        <div style="margin: 20px 0;">
+          <div style="font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Skor Akhir Anda</div>
+          <div id="quiz-final-score" style="font-size: 56px; font-weight: 800; color: var(--accent-color); margin-top: 4px;">0</div>
+        </div>
+        <p id="quiz-result-desc" style="font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin-bottom: 20px;">
+          Jawaban benar akan terhitung di sini.
+        </p>
+        <button class="btn-action-primary" onclick="restartQuiz()">Ulangi Kuis</button>
+      </div>
+    </div>
+
+    <!-- Floating Action Button (FAB) global untuk kembali ke Home -->
+    <button id="global-back-fab" class="fab-back" onclick="navigateTo('page-home')">
+      <span>🏠 Beranda</span>
+    </button>
+
+  </div>
+
+  <!-- Modal Rumus Kalkulator -->
+  <div id="calc-modal" class="modal-overlay">
+    <div class="modal-box">
+      <div id="modal-title" class="modal-header">Hitung Rumus Pintas</div>
+      <div class="divider" style="margin: 8px 0 16px 0;"></div>
+      <div id="modal-fields" class="modal-body">
+        <!-- Dihasilkan dinamis -->
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn secondary" onclick="closeCalcModal()">Batal</button>
+        <button class="modal-btn primary" id="modal-submit-btn">Hitung</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Kuis Overlay (Centang/Silang) -->
+  <div id="quiz-feedback-overlay" class="feedback-overlay">
+    <div id="quiz-feedback-card" class="feedback-card">
+      <div id="quiz-feedback-icon" class="feedback-icon">✓</div>
+      <div id="quiz-feedback-text" class="feedback-text">Benar!</div>
+    </div>
+  </div>
+
+  <!-- Modal Petunjuk Izin Mikrofon -->
+  <div id="mic-permission-modal" class="modal-overlay">
+    <div class="modal-box" style="max-width: 400px; border-left: 5px solid #ef4444;">
+      <div class="modal-header" style="color: #ef4444; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700;">
+        ⚠️ Akses Mikrofon Diperlukan
+      </div>
+      <div class="divider" style="margin: 8px 0 16px 0;"></div>
+      <div class="modal-body" style="font-size: 13px; line-height: 1.6; color: #475569; text-align: left;">
+        <p style="margin-bottom: 12px; font-weight: 600; color: var(--text-main);">Aplikasi membutuhkan izin mikrofon agar Laboratorium Nyata dapat berfungsi mengukur kebisingan sekitar di handphone Anda.</p>
+        
+        <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 12px; margin-bottom: 16px;">
+          <h4 style="font-size: 13px; font-weight: 700; color: #b91c1c; margin-bottom: 6px;">Langkah Mengaktifkan Izin:</h4>
+          <ol style="margin-left: 18px; padding-left: 0;">
+            <li style="margin-bottom: 6px;">
+              <strong>Di Browser HP (Chrome / Safari):</strong> Ketuk ikon 🔒 (gembok) atau ikon setelan di sebelah kiri nama alamat web (URL) pada bagian atas peramban, lalu ubah status izin <strong>Mikrofon</strong> menjadi <strong>Izinkan (Allow)</strong>.
+            </li>
+            <li style="margin-bottom: 6px;">
+              <strong>Di Aplikasi HP (APK):</strong> Buka <strong>Pengaturan HP</strong> &rarr; <strong>Aplikasi</strong> &rarr; <strong>AcousticLab</strong> &rarr; <strong>Izin (Permissions)</strong> &rarr; Aktifkan izin <strong>Mikrofon (Microphone)</strong>.
+            </li>
+            <li>
+              <strong>Wajib HTTPS:</strong> Jika Anda mengakses lewat website di browser HP, pastikan tautan menggunakan <strong>HTTPS</strong>. Mobile browser melarang akses sensor mikrofon pada koneksi tidak aman (HTTP).
+            </li>
+          </ol>
+        </div>
+        
+        <p style="font-size: 12px; color: var(--text-muted);">Setelah mengaktifkan izin di pengaturan, silakan muat ulang halaman ini atau coba klik tombol gunakan mikrofon kembali.</p>
+      </div>
+      <div class="modal-actions" style="margin-top: 16px;">
+        <button class="modal-btn primary" onclick="closeMicPermissionModal()" style="background-color: #ef4444; width: 100%; text-align: center;">Tutup & Coba Lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------
+       LOGIKA PROGRAM JAVASCRIPT UTUH
+       -------------------------------------------------- -->
+  <script>
+    /* --------------------------------------------------
+       GLOBAL STATE & INSTALASI INSTAN
+       -------------------------------------------------- */
+    const globalState = {
+      waveform: 'sine',
+      gainOffset: 0.0,
+      waveSpeed: 1.0,
+      isMuted: false
+    };
+
+    // Saat seluruh konten dimuat
+    document.addEventListener("DOMContentLoaded", () => {
+      // Inisialisasi parameter pengaturan dari UI default
+      globalState.waveform = document.getElementById('settings-waveform').value;
+      globalState.gainOffset = parseFloat(document.getElementById('settings-gain-offset').value);
+      globalState.waveSpeed = parseFloat(document.getElementById('settings-wave-speed').value);
+      
+      // Update custom property CSS untuk kecepatan gelombang beranda
+      document.documentElement.style.setProperty('--wave-speed-dur', globalState.waveSpeed + 's');
+
+      // Bind Event Listeners Pengaturan
+      document.getElementById('settings-waveform').addEventListener('change', (e) => {
+        globalState.waveform = e.target.value;
+        if (isPlaying && oscNode) {
+          oscNode.type = globalState.waveform;
+        }
+      });
+
+      document.getElementById('settings-gain-offset').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        globalState.gainOffset = val;
+        document.getElementById('gain-offset-val').textContent = (val >= 0 ? '+' : '') + val.toFixed(1) + ' dB';
+      });
+
+      document.getElementById('settings-wave-speed').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        globalState.waveSpeed = val;
+        document.getElementById('wave-speed-val').textContent = val.toFixed(1) + 's';
+        document.documentElement.style.setProperty('--wave-speed-dur', val + 's');
+      });
+      
+      // Deteksi load awal KaTeX pada teori
+      initTheoryPage();
+
+      // Listener global untuk me-resume AudioContext pada gesture layar gawai (sangat penting untuk gawai mobile/iOS)
+      const resumeAllContexts = () => {
+        [realAudioCtx, audioCtx, uiAudioCtx].forEach(ctx => {
+          if (ctx && ctx.state === 'suspended') {
+            ctx.resume().catch(err => console.warn("Failed to resume AudioContext:", err));
+          }
+        });
+      };
+      document.body.addEventListener('click', resumeAllContexts);
+      document.body.addEventListener('touchstart', resumeAllContexts);
+    });
+
+    // Menutup Preloader Halaman saat window load
+    window.addEventListener('load', () => {
+      const preloader = document.getElementById('app-preloader');
+      if (preloader) {
+        setTimeout(() => {
+          preloader.classList.add('fade-out');
+        }, 1200); // Penahanan 1.2 detik agar animasi atom spinner ter-render indah
+      }
+    });
+
+    /* --------------------------------------------------
+       SINTESIS EFEK SUARA KLIK LOKAL (Web Audio API)
+       -------------------------------------------------- */
+    let uiAudioCtx = null;
+
+    function playClickSound() {
+      if (globalState.isMuted) return;
+      try {
+        if (!uiAudioCtx) {
+          uiAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (uiAudioCtx.state === 'suspended') {
+          uiAudioCtx.resume();
+        }
+
+        const osc = uiAudioCtx.createOscillator();
+        const gain = uiAudioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1200, uiAudioCtx.currentTime); // Pitch awal pendek & bersih
+        osc.frequency.exponentialRampToValueAtTime(200, uiAudioCtx.currentTime + 0.04); // Decay cepat
+
+        gain.gain.setValueAtTime(0.04, uiAudioCtx.currentTime); // Lembut di telinga
+        gain.gain.exponentialRampToValueAtTime(0.001, uiAudioCtx.currentTime + 0.04);
+
+        osc.connect(gain);
+        gain.connect(uiAudioCtx.destination);
+
+        osc.start();
+        osc.stop(uiAudioCtx.currentTime + 0.04);
+      } catch (err) {
+        // Gagal memutar suara diabaikan secara senyap
+      }
+    }
+
+    // Intersepsi Klik Global untuk Semua Tombol/Menu
+    document.addEventListener('click', (e) => {
+      const target = e.target.closest('button, .menu-item, .calc-btn, .shortcut-btn, .quiz-opt-btn');
+      if (target) {
+        if (target.id === 'global-mute-btn') return; // Mute button menangani audionya sendiri
+        playClickSound();
+      }
+    });
+
+    function toggleMuteState(event) {
+      if (event) {
+        event.stopPropagation(); // Stop click bubble ke document click handler
+      }
+      globalState.isMuted = !globalState.isMuted;
+      const btn = document.getElementById('global-mute-btn');
+      if (globalState.isMuted) {
+        btn.textContent = "🔇";
+        btn.style.color = "#ef4444";
+      } else {
+        btn.textContent = "🔊";
+        btn.style.color = "var(--text-muted)";
+        playClickSound(); // Berikan umpan suara bahwa sudah unmute
+      }
+    }
+
+    /* --------------------------------------------------
+       SISTEM NAVIGASI SPA
+       -------------------------------------------------- */
+    function navigateTo(pageId) {
+      // Hentikan suara audio virtual lab jika navigasi berpindah
+      if (pageId !== 'page-virtual') {
+        stopVirtualAudio();
+      }
+      
+      // Hentikan mikrofon jika navigasi berpindah dari lab nyata
+      if (pageId !== 'page-nyata') {
+        stopRealMic();
+      }
+
+      // Sembunyikan seluruh halaman
+      const pages = document.querySelectorAll('.page');
+      pages.forEach(p => p.classList.remove('active'));
+
+      // Tampilkan halaman target
+      const targetPage = document.getElementById(pageId);
+      if (targetPage) {
+        targetPage.classList.add('active');
+      }
+
+      // Kontrol visibilitas tombol kembali (FAB)
+      const fab = document.getElementById('global-back-fab');
+      if (pageId === 'page-home') {
+        fab.style.display = 'none';
+        
+        // Reset staggered entrance animations pada menu beranda
+        const staggeredItems = document.querySelectorAll('.staggered');
+        staggeredItems.forEach(item => {
+          item.style.animation = 'none';
+          item.offsetHeight; // trigger reflow
+          item.style.animation = '';
+        });
+      } else {
+        fab.style.display = 'flex';
+      }
+
+      // Callback khusus ketika masuk halaman tertentu
+      if (pageId === 'page-teori') {
+        initTheoryPage();
+      } else if (pageId === 'page-virtual') {
+        // Beri sedikit jeda agar chart.js membaca dimensi kontainer setelah display block
+        setTimeout(() => {
+          if (!virtualChart) {
+            initVirtualChart();
+          } else {
+            updateVirtualLab();
+          }
+        }, 120);
+      } else if (pageId === 'page-nyata') {
+        // Redraw canvas kosong saat load pertama
+        const canvas = document.getElementById('fft-canvas');
+        if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        // Jalankan mikrofon secara otomatis ketika masuk halaman
+        if (!isListening) {
+          toggleRealMic();
+        }
+      }
+    }
+
+    /* --------------------------------------------------
+       MENU 2: AKORDEON PANDUAN PENGGUNAAN
+       -------------------------------------------------- */
+    function toggleAccordion(button) {
+      const item = button.parentElement;
+      const isActive = item.classList.contains('active');
+      
+      // Tutup semua akordeon terlebih dahulu
+      const allItems = document.querySelectorAll('.accordion-item');
+      allItems.forEach(i => i.classList.remove('active'));
+      
+      // Buka jika sebelumnya tidak aktif
+      if (!isActive) {
+        item.classList.add('active');
+      }
+    }
+
+    /* --------------------------------------------------
+       MENU 3: KALKULATOR SAINTIFIK FISIKA BUNYI
+       -------------------------------------------------- */
+    let calcInput = "";
+    let calcResult = "0";
+
+    function appendCalc(value) {
+      if (["sin", "cos", "tan", "log", "ln", "sqrt"].includes(value)) {
+        calcInput += value + "(";
+      } else if (value === "π") {
+        calcInput += "π";
+      } else {
+        calcInput += value;
+      }
+      updateCalcDisplay(false);
+    }
+
+    function clearCalc() {
+      calcInput = "";
+      calcResult = "0";
+      updateCalcDisplay(false);
+    }
+
+    function calculateCalc() {
+      if (!calcInput) return;
+      try {
+        let expr = calcInput;
+        expr = expr.replace(/sin\(/g, "Math.sin(");
+        expr = expr.replace(/cos\(/g, "Math.cos(");
+        expr = expr.replace(/tan\(/g, "Math.tan(");
+        expr = expr.replace(/log\(/g, "Math.log10(");
+        expr = expr.replace(/ln\(/g, "Math.log(");
+        expr = expr.replace(/sqrt\(/g, "Math.sqrt(");
+        expr = expr.replace(/π/g, "Math.PI");
+        expr = expr.replace(/\^/g, "**");
+
+        // Validasi sintaks keamanan matematis yang ketat
+        let testExpr = expr;
+        testExpr = testExpr.replace(/Math\.(sin|cos|tan|log10|log|sqrt|PI)/g, "");
+        testExpr = testExpr.replace(/\*\*/g, "");
+        testExpr = testExpr.replace(/[0-9+\-*/().\s,]/g, "");
+
+        if (testExpr.length > 0) {
+          throw new Error("Formula tidak aman");
+        }
+
+        let evaluated = new Function("return " + expr)();
+        if (typeof evaluated === "number") {
+          if (isNaN(evaluated)) {
+            calcResult = "NaN";
+          } else if (!isFinite(evaluated)) {
+            calcResult = "Infinity";
+          } else {
+            calcResult = evaluated.toFixed(6).replace(/\.?0+$/, ""); // Hapus angka nol tak perlu di belakang desibel
+          }
+        } else {
+          calcResult = "Error";
+        }
+      } catch (err) {
+        calcResult = "Error";
+      }
+      updateCalcDisplay(true);
+    }
+
+    function updateCalcDisplay(showResult) {
+      document.getElementById('calc-expr').textContent = calcInput || " ";
+      if (showResult) {
+        document.getElementById('calc-result').textContent = calcResult;
+      } else {
+        document.getElementById('calc-result').textContent = calcInput ? "..." : "0";
+      }
+    }
+
+    /* Modals Pintasan Rumus Kalkulator */
+    function openCalcModal(type) {
+      const modal = document.getElementById('calc-modal');
+      const fields = document.getElementById('modal-fields');
+      const submit = document.getElementById('modal-submit-btn');
+      
+      fields.innerHTML = "";
+
+      if (type === 'intensitas') {
+        document.getElementById('modal-title').textContent = "Hitung Intensitas Bunyi (I)";
+        fields.innerHTML = `
+          <div class="form-group">
+            <label for="modal-p">Daya Sumber (P) [Watt]</label>
+            <input type="number" id="modal-p" class="form-control" placeholder="Daya dalam Watt" min="0.000001" step="any" required>
+          </div>
+          <div class="form-group">
+            <label for="modal-r">Jarak Pendengar (r) [Meter]</label>
+            <input type="number" id="modal-r" class="form-control" placeholder="Jarak dalam meter" min="0.001" step="any" required>
+          </div>
+        `;
+        submit.onclick = () => {
+          const p = parseFloat(document.getElementById('modal-p').value);
+          const r = parseFloat(document.getElementById('modal-r').value);
+          if (isNaN(p) || isNaN(r) || p <= 0 || r <= 0) {
+            alert("Harap masukkan nilai numerik positif!");
+            return;
+          }
+          const intensity = p / (4 * Math.PI * r * r);
+          calcInput = `${p} / (4 * π * ${r}^2)`;
+          calcResult = intensity.toExponential(6);
+          updateCalcDisplay(true);
+          closeCalcModal();
+        };
+      } else if (type === 'taraf_intensitas') {
+        document.getElementById('modal-title').textContent = "Hitung Taraf Intensitas (TI)";
+        fields.innerHTML = `
+          <div class="form-group">
+            <label for="modal-i">Intensitas Fisik Bunyi (I) [W/m²]</label>
+            <input type="number" id="modal-i" class="form-control" placeholder="Contoh: 1.0e-5" min="1e-30" step="any" required>
+          </div>
+        `;
+        submit.onclick = () => {
+          const i = parseFloat(document.getElementById('modal-i').value);
+          if (isNaN(i) || i <= 0) {
+            alert("Harap masukkan nilai intensitas positif!");
+            return;
+          }
+          const ti = 10 * Math.log10(i / 1e-12);
+          calcInput = `10 * log(${i} / 10^-12)`;
+          calcResult = ti.toFixed(2) + " dB";
+          updateCalcDisplay(true);
+          closeCalcModal();
+        };
+      }
+      modal.classList.add('active');
+    }
+
+    function closeCalcModal() {
+      document.getElementById('calc-modal').classList.remove('active');
+    }
+
+    /* --------------------------------------------------
+       MENU 4: RENDER LATEX KELAS TEORI (KaTeX)
+       -------------------------------------------------- */
+    function initTheoryPage() {
+      if (window.renderMathInElement) {
+        renderMathInElement(document.getElementById('theory-content'), {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false}
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    /* --------------------------------------------------
+       MENU 5: LAB VIRTUAL JAVASCRIPT & AUDIO ENGINE
+       -------------------------------------------------- */
+    let audioCtx = null;
+    let oscNode = null;
+    let gainNode = null;
+    let isPlaying = false;
+    let virtualChart = null;
+    let virtualSavedData = [];
+
+    function toggleVirtualAudio() {
+      const btn = document.getElementById('virtual-audio-btn');
+      if (!isPlaying) {
+        try {
+          if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+
+          oscNode = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+
+          oscNode.type = globalState.waveform || 'sine';
+          oscNode.frequency.setValueAtTime(440, audioCtx.currentTime); // Frekuensi acuan standard 440 Hz (A4)
+
+          oscNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+
+          oscNode.start();
+          isPlaying = true;
+          btn.textContent = "🔊 Matikan Suara Audio Lab";
+          btn.classList.add('active');
+          
+          updateVirtualAudioGain();
+        } catch (err) {
+          alert("Gagal menginisialisasi AudioContext: " + err.message);
+        }
+      } else {
+        stopVirtualAudio();
+      }
+    }
+
+    function stopVirtualAudio() {
+      const btn = document.getElementById('virtual-audio-btn');
+      if (isPlaying) {
+        if (oscNode) {
+          oscNode.stop();
+          oscNode.disconnect();
+          oscNode = null;
+        }
+        if (gainNode) {
+          gainNode.disconnect();
+          gainNode = null;
+        }
+        isPlaying = false;
+        btn.textContent = "🔇 Nyalakan Suara Audio Lab";
+        btn.classList.remove('active');
+      }
+    }
+
+    function updateVirtualAudioGain() {
+      if (!isPlaying || !gainNode || !audioCtx) return;
+      const P = parseFloat(document.getElementById('slider-p').value);
+      const r = parseFloat(document.getElementById('slider-r').value);
+      const n = parseInt(document.getElementById('slider-n').value);
+
+      const I_tot = n * (P / (4 * Math.PI * r * r));
+      const TI = 10 * Math.log10(I_tot / 1e-12);
+
+      // Rentang TI minimum (1W, 20m, 1n) ~83 dB. Maksimum (100W, 1m, 5n) ~136 dB.
+      // Kita map agar TI yang tinggi menghasilkan kenyaringan aman (max gain 0.15, min gain 0.002)
+      let norm = (TI - 80) / (136 - 80);
+      norm = Math.min(1.0, Math.max(0.0, norm));
+      const gainTarget = Math.pow(norm, 2) * 0.15 + 0.002;
+
+      gainNode.gain.setTargetAtTime(gainTarget, audioCtx.currentTime, 0.05);
+    }
+
+    function initVirtualChart() {
+      const canvas = document.getElementById('virtual-chart');
+      if (!canvas) return;
+      
+      const ctx = canvas.getContext('2d');
+      virtualChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [
+            {
+              label: 'Kurva Pelemahan TI (dB)',
+              data: [],
+              borderColor: '#0ea5e9',
+              borderWidth: 3,
+              fill: false,
+              tension: 0.15,
+              pointRadius: 0
+            },
+            {
+              label: 'Posisi Detektor Sekarang',
+              data: [],
+              borderColor: '#ef4444',
+              backgroundColor: '#ef4444',
+              pointRadius: 6,
+              pointHoverRadius: 8,
+              showLine: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: {
+            legend: {
+              display: true,
+              labels: {
+                boxWidth: 10,
+                font: { family: 'Inter', size: 10 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: 'Jarak (m)',
+                font: { family: 'Inter', weight: 600, size: 11 }
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'Taraf Intensitas (dB)',
+                font: { family: 'Inter', weight: 600, size: 11 }
+              },
+              grid: { color: '#f1f5f9' },
+              min: 70,
+              max: 140
+            }
+          }
+        }
+      });
+      updateVirtualLab();
+    }
+
+    function updateVirtualLab() {
+      const P = parseFloat(document.getElementById('slider-p').value);
+      const r = parseFloat(document.getElementById('slider-r').value);
+      const n = parseInt(document.getElementById('slider-n').value);
+
+      document.getElementById('slider-p-val').textContent = P + " W";
+      document.getElementById('slider-r-val').textContent = r.toFixed(1) + " m";
+      document.getElementById('slider-n-val').textContent = n;
+
+      const I_tot = n * (P / (4 * Math.PI * r * r));
+      const TI = 10 * Math.log10(I_tot / 1e-12);
+
+      document.getElementById('calc-i-tot').textContent = I_tot.toExponential(4) + " W/m²";
+      document.getElementById('calc-ti-tot').textContent = TI.toFixed(2) + " dB";
+
+      // Hitung koordinat kurva untuk grafik (r = 1 sampai 20 meter, step 0.5)
+      const labels = [];
+      const curveData = [];
+      const currentPointData = [];
+
+      for (let dist = 1; dist <= 20; dist += 0.5) {
+        labels.push(dist.toFixed(1));
+        const I_dist = n * (P / (4 * Math.PI * dist * dist));
+        const TI_dist = 10 * Math.log10(I_dist / 1e-12);
+        curveData.push(TI_dist);
+
+        // Jika jarak ini sama dengan jarak slider sekarang
+        if (Math.abs(dist - r) < 0.1) {
+          currentPointData.push(TI);
+        } else {
+          currentPointData.push(null);
+        }
+      }
+
+      if (virtualChart) {
+        virtualChart.data.labels = labels;
+        virtualChart.data.datasets[0].data = curveData;
+        virtualChart.data.datasets[1].data = currentPointData;
+        virtualChart.update('none'); // Update secara instan tanpa animasi render lambat
+      }
+
+      updateVirtualAudioGain();
+    }
+
+    function saveVirtualPoint() {
+      const P = parseFloat(document.getElementById('slider-p').value);
+      const r = parseFloat(document.getElementById('slider-r').value);
+      const n = parseInt(document.getElementById('slider-n').value);
+
+      const I_tot = n * (P / (4 * Math.PI * r * r));
+      const TI = 10 * Math.log10(I_tot / 1e-12);
+
+      const row = {
+        no: virtualSavedData.length + 1,
+        p: P,
+        r: r,
+        n: n,
+        ti: TI
+      };
+
+      virtualSavedData.push(row);
+      renderVirtualTable();
+    }
+
+    function renderVirtualTable() {
+      const tbody = document.getElementById('virtual-table-body');
+      tbody.innerHTML = "";
+      virtualSavedData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.no}</td>
+          <td>${row.p} W</td>
+          <td>${row.r.toFixed(1)} m</td>
+          <td>${row.n}</td>
+          <td>${row.ti.toFixed(2)} dB</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function clearVirtualPoints() {
+      virtualSavedData = [];
+      renderVirtualTable();
+    }
+
+    /* --------------------------------------------------
+       MENU 6: LAB NYATA MIKROFON & FFT ANALYZER
+       -------------------------------------------------- */
+    let realAudioCtx = null;
+    let realAnalyser = null;
+    let realSourceNode = null; // Menyimpan referensi global agar tidak terkena Garbage Collection di HP
+    let realStream = null;
+    let isListening = false;
+    let canvasCtx = null;
+    let animationId = null;
+    let currentDB = 30.0;
+    let realSavedData = [];
+
+    function openMicPermissionModal() {
+      const modal = document.getElementById('mic-permission-modal');
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeMicPermissionModal() {
+      const modal = document.getElementById('mic-permission-modal');
+      if (modal) modal.classList.remove('active');
+    }
+
+    function toggleRealMic() {
+      const btn = document.getElementById('real-mic-btn');
+      if (!isListening) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          openMicPermissionModal();
+          return;
+        }
+
+        // Cek status perizinan jika didukung peramban
+        if (navigator.permissions && navigator.permissions.query) {
+          navigator.permissions.query({ name: 'microphone' })
+            .then(permissionStatus => {
+              if (permissionStatus.state === 'denied') {
+                openMicPermissionModal();
+              } else {
+                proceedWithMicAccess(btn);
+              }
+            })
+            .catch(() => {
+              proceedWithMicAccess(btn);
+            });
+        } else {
+          proceedWithMicAccess(btn);
+        }
+      } else {
+        stopRealMic();
+      }
+    }
+
+    function proceedWithMicAccess(btn) {
+      // Inisialisasi/Resume AudioContext langsung di gesture pengguna untuk mobile browser
+      try {
+        if (!realAudioCtx) {
+          realAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (realAudioCtx.state === 'suspended') {
+          realAudioCtx.resume();
+        }
+      } catch (e) {
+        console.error("Gagal menginisialisasi AudioContext awal:", e);
+      }
+
+      navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+        .then(stream => {
+          realStream = stream;
+          
+          // Re-check AudioContext
+          if (!realAudioCtx) {
+            realAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (realAudioCtx.state === 'suspended') {
+            realAudioCtx.resume();
+          }
+
+          realAnalyser = realAudioCtx.createAnalyser();
+          realAnalyser.fftSize = 256; // Ukuran FFT optimal untuk mobile canvas
+
+          realSourceNode = realAudioCtx.createMediaStreamSource(stream);
+          realSourceNode.connect(realAnalyser);
+
+          const canvas = document.getElementById('fft-canvas');
+          canvasCtx = canvas.getContext('2d');
+          
+          isListening = true;
+          btn.textContent = "🔴 Hentikan Mikrofon";
+          btn.classList.add('active');
+
+          runMicAnalysis();
+        })
+        .catch(err => {
+          console.error("Akses mikrofon ditolak/diblokir:", err);
+          openMicPermissionModal();
+        });
+    }
+
+    function stopRealMic() {
+      const btn = document.getElementById('real-mic-btn');
+      if (isListening) {
+        if (animationId) {
+          cancelAnimationFrame(animationId);
+          animationId = null;
+        }
+        if (realSourceNode) {
+          realSourceNode.disconnect();
+          realSourceNode = null;
+        }
+        if (realStream) {
+          realStream.getTracks().forEach(track => track.stop());
+          realStream = null;
+        }
+        if (realAudioCtx) {
+          realAudioCtx.close();
+          realAudioCtx = null;
+        }
+        realAnalyser = null;
+        isListening = false;
+        btn.textContent = "🎙️ Gunakan Mikrofon";
+        btn.classList.remove('active');
+
+        // Reset display desibel
+        currentDB = 30.0;
+        updateDecibelUI();
+
+        // Bersihkan canvas FFT
+        const canvas = document.getElementById('fft-canvas');
+        if (canvas && canvasCtx) {
+          canvasCtx.fillStyle = '#ffffff';
+          canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+    }
+
+    function runMicAnalysis() {
+      if (!isListening || !realAnalyser) return;
+
+      const bufferLength = realAnalyser.fftSize;
+      const timeData = new Float32Array(bufferLength);
+      const freqData = new Uint8Array(realAnalyser.frequencyBinCount);
+
+      function analyze() {
+        if (!isListening || !realAnalyser) return;
+        animationId = requestAnimationFrame(analyze);
+
+        // Auto-resume AudioContext jika ter-suspend (misalnya layar mati/panggilan masuk)
+        if (realAudioCtx && realAudioCtx.state === 'suspended') {
+          realAudioCtx.resume();
+        }
+
+        // 1. Hitung kebisingan desibel melalui RMS time-domain dengan fallback untuk gawai mobile lama
+        if (realAnalyser.getFloatTimeDomainData) {
+          realAnalyser.getFloatTimeDomainData(timeData);
+        } else {
+          const byteData = new Uint8Array(bufferLength);
+          realAnalyser.getByteTimeDomainData(byteData);
+          for (let i = 0; i < bufferLength; i++) {
+            timeData[i] = (byteData[i] - 128) / 128;
+          }
+        }
+
+        let sumSquares = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          sumSquares += timeData[i] * timeData[i];
+        }
+        const rms = Math.sqrt(sumSquares / bufferLength);
+        
+        // Konversi ke desibel (base offset 90 untuk kalibrasi mikrofon gawai biasa)
+        let db = 20 * Math.log10(rms || 1e-5) + 90 + globalState.gainOffset;
+        db = Math.max(30.0, Math.min(120.0, db)); // Limit batas bawah & atas desibel
+        
+        currentDB = db;
+        updateDecibelUI();
+
+        // 2. Gambar FFT real-time pada canvas
+        realAnalyser.getByteFrequencyData(freqData);
+        drawFFT(freqData);
+      }
+
+      analyze();
+    }
+
+    function updateDecibelUI() {
+      const dbSpan = document.getElementById('real-db-val');
+      const safetyText = document.getElementById('hearing-safety');
+      const badge = document.getElementById('hearing-safety-badge');
+
+      dbSpan.textContent = currentDB.toFixed(1);
+
+      if (currentDB < 70) {
+        safetyText.textContent = "Aman";
+        badge.className = "safety-badge safe";
+      } else if (currentDB >= 70 && currentDB <= 85) {
+        safetyText.textContent = "Waspada";
+        badge.className = "safety-badge warning";
+      } else {
+        safetyText.textContent = "Bahaya";
+        badge.className = "safety-badge danger";
+      }
+    }
+
+    function drawFFT(freqData) {
+      const canvas = document.getElementById('fft-canvas');
+      if (!canvas || !canvasCtx) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Bersihkan canvas latar belakang putih bersih
+      canvasCtx.fillStyle = '#ffffff';
+      canvasCtx.fillRect(0, 0, w, h);
+
+      const barWidth = (w / freqData.length) * 1.5;
+      let barHeight;
+      let x = 0;
+
+      for (let i = 0; i < freqData.length; i++) {
+        barHeight = (freqData[i] / 255) * h;
+
+        // Gradient halus dari Ocean Blue ke warna biru tua redup
+        canvasCtx.fillStyle = `rgb(14, ${165 - (freqData[i] * 0.15)}, ${233 - (freqData[i] * 0.05)})`;
+        canvasCtx.fillRect(x, h - barHeight, barWidth - 1.5, barHeight);
+
+        x += barWidth;
+      }
+    }
+
+    function saveRealPoint() {
+      const r = parseFloat(document.getElementById('real-distance').value);
+      if (isNaN(r) || r <= 0) {
+        alert("Harap masukkan Jarak Pengukuran Nyata (r) yang positif!");
+        return;
+      }
+
+      const db = currentDB;
+      // Rumus intensitas nyata: I = 10^((dB - 120) / 10)
+      const intensity = Math.pow(10, (db - 120) / 10);
+      // Estimasi Daya Sumber: P = I * 4 * PI * r^2
+      const power = intensity * 4 * Math.PI * r * r;
+
+      const row = {
+        no: realSavedData.length + 1,
+        r: r,
+        db: db,
+        intensity: intensity,
+        power: power
+      };
+
+      realSavedData.push(row);
+      renderRealTable();
+      calculateRealStats();
+    }
+
+    function renderRealTable() {
+      const tbody = document.getElementById('real-table-body');
+      tbody.innerHTML = "";
+      realSavedData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.no}</td>
+          <td>${row.r.toFixed(1)} m</td>
+          <td>${row.db.toFixed(1)} dB</td>
+          <td>${row.intensity.toExponential(4)} W/m²</td>
+          <td>${row.power.toExponential(4)} W</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function calculateRealStats() {
+      const n = realSavedData.length;
+      const statMean = document.getElementById('stat-mean');
+      const statStd = document.getElementById('stat-std');
+      const statMax = document.getElementById('stat-max');
+      const statMin = document.getElementById('stat-min');
+
+      if (n === 0) {
+        statMean.textContent = "-";
+        statStd.textContent = "-";
+        statMax.textContent = "-";
+        statMin.textContent = "-";
+        return;
+      }
+
+      const dbList = realSavedData.map(row => row.db);
+      const minVal = Math.min(...dbList);
+      const maxVal = Math.max(...dbList);
+      const sum = dbList.reduce((acc, val) => acc + val, 0);
+      const meanVal = sum / n;
+
+      statMin.textContent = minVal.toFixed(1) + " dB";
+      statMax.textContent = maxVal.toFixed(1) + " dB";
+      statMean.textContent = meanVal.toFixed(1) + " dB";
+
+      // Hitung Standar Deviasi (n-1 untuk sampel data acak)
+      if (n < 2) {
+        statStd.textContent = "-";
+      } else {
+        const sumSq = dbList.reduce((acc, val) => acc + Math.pow(val - meanVal, 2), 0);
+        const stdDev = Math.sqrt(sumSq / (n - 1));
+        statStd.textContent = stdDev.toFixed(2) + " dB";
+      }
+    }
+
+    function clearRealPoints() {
+      realSavedData = [];
+      renderRealTable();
+      calculateRealStats();
+    }
+
+    function exportRealToCSV() {
+      if (realSavedData.length === 0) {
+        alert("Tidak ada data pengukuran nyata untuk diekspor!");
+        return;
+      }
+
+      let csv = "No,Jarak Rill (m),Tingkat Kebisingan (dB),Intensitas Nyata (W/m2),Estimasi Daya Sumber (W)\n";
+      realSavedData.forEach(row => {
+        csv += `${row.no},${row.r.toFixed(2)},${row.db.toFixed(2)},${row.intensity.toExponential(6)},${row.power.toExponential(6)}\n`;
+      });
+
+      // Bikin Blob dan trigger unduhan
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.setAttribute("href", url);
+      link.setAttribute("download", `AcousticLab_EksperimenNyata_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    /* --------------------------------------------------
+       MENU 7: SISTEM KUIS FISIKA AKUSTIK (20 Soal)
+       -------------------------------------------------- */
+    const quizQuestions = [
+      {
+        question: "Gelombang bunyi termasuk dalam jenis gelombang...",
+        options: [
+          "Elektromagnetik",
+          "Mekanik dan Transversal",
+          "Mekanik dan Longitudinal",
+          "Elektromagnetik dan Longitudinal"
+        ],
+        answer: 2
+      },
+      {
+        question: "Kecepatan rambat bunyi di udara dipengaruhi oleh suhu udara. Koreksi adiabatik terhadap kecepatan bunyi pertama kali diusulkan oleh...",
+        options: [
+          "Isaac Newton",
+          "Pierre-Simon Laplace",
+          "Lord Rayleigh",
+          "Alexander Graham Bell"
+        ],
+        answer: 1
+      },
+      {
+        question: "Rumus cepat rambat bunyi di udara menurut koreksi Laplace adalah...",
+        options: [
+          "v = √(P/ρ)",
+          "v = √(γRT / M)",
+          "v = γRT",
+          "v = √(M / γRT)"
+        ],
+        answer: 1
+      },
+      {
+        question: "Berapakah nilai intensitas ambang pendengaran manusia (I₀) yang biasa digunakan sebagai acuan dasar?",
+        options: [
+          "10⁻¹² W/m²",
+          "10⁻¹⁰ W/m²",
+          "10¹² W/m²",
+          "1 W/m²"
+        ],
+        answer: 0
+      },
+      {
+        question: "Jika intensitas suatu bunyi adalah 10⁻⁸ W/m², maka taraf intensitas bunyi tersebut adalah...",
+        options: [
+          "20 dB",
+          "40 dB",
+          "60 dB",
+          "80 dB"
+        ],
+        answer: 1
+      },
+      {
+        question: "Skala taraf intensitas bunyi dinyatakan dalam desibel (dB). Skala ini bersifat...",
+        options: [
+          "Linear",
+          "Logaritmik",
+          "Kuadratik",
+          "Eksponensial"
+        ],
+        answer: 1
+      },
+      {
+        question: "Tokoh fisika klasik yang melakukan eksperimen dengan monokor untuk menyelidiki keharmonisan rasio panjang senar adalah...",
+        options: [
+          "Aristoteles",
+          "Pythagoras",
+          "Lord Rayleigh",
+          "Galileo Galilei"
+        ],
+        answer: 1
+      },
+      {
+        question: "Buku legendaris \"The Theory of Sound\" yang dipublikasikan pada tahun 1877 ditulis oleh...",
+        options: [
+          "Alexander Graham Bell",
+          "Pierre-Simon Laplace",
+          "Lord Rayleigh",
+          "Christian Doppler"
+        ],
+        answer: 2
+      },
+      {
+        question: "Jika jarak detektor dari suatu sumber bunyi titik dilipatduakan menjadi 2r, maka intensitas bunyi yang diterima akan berkurang menjadi...",
+        options: [
+          "1/2 kali semula",
+          "1/4 kali semula",
+          "1/8 kali semula",
+          "Tetap sama"
+        ],
+        answer: 1
+      },
+      {
+        question: "Berdasarkan hukum invers kuadrat, taraf intensitas bunyi akan berkurang sebesar berapa desibel jika jaraknya dilipatduakan (2r)?",
+        options: [
+          "Sekitar 3 dB",
+          "Sekitar 6 dB",
+          "Sekitar 10 dB",
+          "Sekitar 20 dB"
+        ],
+        answer: 1
+      },
+      {
+        question: "Fenomena perubahan frekuensi gelombang bunyi akibat gerak relatif antara sumber bunyi dan pendengar disebut...",
+        options: [
+          "Efek Fotoelektrik",
+          "Efek Compton",
+          "Efek Doppler",
+          "Resonansi Rayleigh"
+        ],
+        answer: 2
+      },
+      {
+        question: "Pada Lab Virtual AcousticLab, jika Anda menaikkan Jumlah Sumber (n) dari 1 menjadi 2, maka taraf intensitas bunyi total (TI) secara teoritis akan meningkat sebesar...",
+        options: [
+          "Sekitar 2 dB",
+          "Sekitar 3 dB",
+          "Sekitar 6 dB",
+          "Sekitar 10 dB"
+        ],
+        answer: 1
+      },
+      {
+        question: "Batas ambang tingkat kebisingan yang mulai dianggap berbahaya bagi kesehatan pendengaran manusia jika terpapar terus-menerus adalah...",
+        options: [
+          "50 dB",
+          "70 dB",
+          "85 dB",
+          "120 dB"
+        ],
+        answer: 2
+      },
+      {
+        question: "Apa fungsi dari komponen AnalyserNode dalam Web Audio API pada Lab Nyata AcousticLab?",
+        options: [
+          "Membangkitkan gelombang sinus frekuensi tinggi",
+          "Melakukan analisis frekuensi secara real-time (FFT)",
+          "Mengubah gain volume audio",
+          "Mengubah bentuk gelombang dari sinus ke kotak"
+        ],
+        answer: 1
+      },
+      {
+        question: "Pada kalkulasi statistika Lab Nyata, rumus standar deviasi (s) digunakan untuk merepresentasikan...",
+        options: [
+          "Rata-rata tingkat kebisingan",
+          "Ketidakpastian pengukuran sampel",
+          "Nilai puncak kebisingan tertinggi",
+          "Amplitudo gelombang getaran"
+        ],
+        answer: 1
+      },
+      {
+        question: "Mengapa perambatan bunyi di udara dianggap sebagai proses adiabatik, bukan isotermal?",
+        options: [
+          "Karena suhu udara luar selalu konstan sepanjang waktu",
+          "Karena kerapatan udara sangat rendah",
+          "Karena kompresi dan ekspansi udara terjadi sangat cepat sehingga tidak sempat terjadi aliran kalor",
+          "Karena gelombang bunyi merupakan gelombang elektromagnetik"
+        ],
+        answer: 2
+      },
+      {
+        question: "Aristoteles mengemukakan pandangannya bahwa bunyi merambat melalui udara. Konsep utama medium menurut Aristoteles adalah...",
+        options: [
+          "Bunyi merambat dalam ruang hampa",
+          "Bagian udara didorong maju membentuk gerakan berturut-turut",
+          "Udara tidak mempengaruhi laju bunyi",
+          "Bunyi merambat melalui getaran molekul air"
+        ],
+        answer: 1
+      },
+      {
+        question: "Berapakah nilai indeks adiabatik (γ) untuk udara kering yang bersifat dwiatomik?",
+        options: [
+          "1.0",
+          "1.4",
+          "1.67",
+          "2.0"
+        ],
+        answer: 1
+      },
+      {
+        question: "Jika Anda mencatat kebisingan sebesar 80 dB di Lab Nyata pada jarak 2 meter, berapakah nilai intensitas bunyi nyata (I) yang sesuai?",
+        options: [
+          "10⁻⁴ W/m²",
+          "10⁻⁸ W/m²",
+          "10⁻⁶ W/m²",
+          "10⁻¹² W/m²"
+        ],
+        answer: 0
+      },
+      {
+        question: "Apa bentuk gelombang audio yang memiliki kandungan harmonik ganjil paling kaya dan menghasilkan suara yang lebih nyaring/tajam pada simulator?",
+        options: [
+          "Sine wave (Sinusoidal)",
+          "Square wave (Kotak)",
+          "Triangle wave (Segitiga)",
+          "Cosine wave (Kosinus)"
+        ],
+        answer: 1
+      }
+    ];
+
+    let currentQuestionIndex = 0;
+    let selectedOptionIndex = null;
+    let quizScore = 0;
+
+    function startQuiz() {
+      currentQuestionIndex = 0;
+      selectedOptionIndex = null;
+      quizScore = 0;
+
+      document.getElementById('quiz-start-screen').style.display = 'none';
+      document.getElementById('quiz-end-screen').style.display = 'none';
+      document.getElementById('quiz-active-screen').style.display = 'block';
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = quizQuestions[currentQuestionIndex];
+      selectedOptionIndex = null;
+
+      // Update progress bar & text
+      const progressPercent = (currentQuestionIndex / quizQuestions.length) * 100;
+      document.getElementById('quiz-progress-bar').style.width = progressPercent + '%';
+      document.getElementById('quiz-question-number').textContent = `Soal ${currentQuestionIndex + 1} dari ${quizQuestions.length}`;
+      document.getElementById('quiz-current-score').textContent = `Skor: ${quizScore}`;
+
+      // Tampilkan teks soal
+      document.getElementById('quiz-question-text').textContent = q.question;
+
+      // Render opsi pilihan ganda (ditambah Staggered Entrance delay)
+      const container = document.getElementById('quiz-options-container');
+      container.innerHTML = "";
+
+      const alphabet = ["A", "B", "C", "D"];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = "quiz-opt-btn staggered";
+        btn.style.animationDelay = (idx * 0.08) + 's';
+        btn.onclick = () => selectOption(idx);
+        btn.innerHTML = `
+          <span class="quiz-opt-letter">${alphabet[idx]}</span>
+          <span class="quiz-opt-text">${opt}</span>
+        `;
+        container.appendChild(btn);
+      });
+
+      // Sembunyikan tombol selanjutnya sampai user memilih
+      document.getElementById('quiz-next-btn').style.display = 'none';
+    }
+
+    function selectOption(index) {
+      selectedOptionIndex = index;
+      const q = quizQuestions[currentQuestionIndex];
+      const isCorrect = (index === q.answer);
+
+      // Feedback Animasi Kuis
+      const overlay = document.getElementById('quiz-feedback-overlay');
+      const icon = document.getElementById('quiz-feedback-icon');
+      const text = document.getElementById('quiz-feedback-text');
+
+      if (isCorrect) {
+        icon.textContent = "✓";
+        icon.className = "feedback-icon correct";
+        text.textContent = "Benar!";
+        quizScore += 5;
+      } else {
+        icon.textContent = "✗";
+        icon.className = "feedback-icon incorrect";
+        text.textContent = "Salah!";
+        
+        // Shake getar kartu kuis jika salah
+        const quizCard = document.querySelector('#quiz-active-screen .card');
+        quizCard.classList.add('shake-anim');
+        setTimeout(() => {
+          quizCard.classList.remove('shake-anim');
+        }, 450);
+      }
+
+      // Pop-up Feedback Centang/Silang
+      overlay.classList.add('active');
+      setTimeout(() => {
+        overlay.classList.remove('active');
+      }, 850);
+
+      // Warnai opsi secara visual
+      const buttons = document.querySelectorAll('.quiz-opt-btn');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true; // Kunci pilihan agar tidak bisa diganti
+        if (idx === index) {
+          if (isCorrect) {
+            btn.style.backgroundColor = "#d1fae5";
+            btn.style.borderColor = "#10b981";
+            btn.style.color = "#065f46";
+            btn.querySelector('.quiz-opt-letter').style.backgroundColor = "#10b981";
+            btn.querySelector('.quiz-opt-letter').style.color = "#ffffff";
+          } else {
+            btn.style.backgroundColor = "#fee2e2";
+            btn.style.borderColor = "#ef4444";
+            btn.style.color = "#991b1b";
+            btn.querySelector('.quiz-opt-letter').style.backgroundColor = "#ef4444";
+            btn.querySelector('.quiz-opt-letter').style.color = "#ffffff";
+          }
+        } else if (idx === q.answer) {
+          // Tandai jawaban yang benar dengan outline hijau jika jawaban user salah
+          btn.style.borderColor = "#10b981";
+          btn.style.backgroundColor = "#e6fcf5";
+        }
+      });
+
+      // Munculkan tombol selanjutnya
+      document.getElementById('quiz-next-btn').style.display = 'block';
+    }
+
+    function nextQuestion() {
+      currentQuestionIndex++;
+
+      if (currentQuestionIndex < quizQuestions.length) {
+        showQuestion();
+      } else {
+        showQuizResults();
+      }
+    }
+
+    function showQuizResults() {
+      document.getElementById('quiz-active-screen').style.display = 'none';
+      const endScreen = document.getElementById('quiz-end-screen');
+      endScreen.style.display = 'block';
+
+      // Update nilai skor akhir
+      document.getElementById('quiz-final-score').textContent = quizScore;
+
+      const emoji = document.getElementById('quiz-result-emoji');
+      const title = document.getElementById('quiz-result-title');
+      const desc = document.getElementById('quiz-result-desc');
+
+      const correctCount = quizScore / 5;
+      const wrongCount = quizQuestions.length - correctCount;
+
+      desc.innerHTML = `Anda berhasil menjawab dengan benar sebanyak <strong>${correctCount} soal</strong>, dan salah <strong>${wrongCount} soal</strong> dari total ${quizQuestions.length} soal latihan.`;
+
+      if (quizScore >= 80) {
+        emoji.textContent = "🎉";
+        title.textContent = "Luar Biasa! Pemahaman Sangat Baik";
+      } else if (quizScore >= 60) {
+        emoji.textContent = "👍";
+        title.textContent = "Bagus! Pemahaman Cukup Baik";
+      } else {
+        emoji.textContent = "📚";
+        title.textContent = "Perlu Belajar Lagi!";
+      }
+    }
+
+    function restartQuiz() {
+      startQuiz();
+    }
+  </script>
+
+</body>
+</html>
